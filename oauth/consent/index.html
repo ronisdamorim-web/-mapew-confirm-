@@ -42,9 +42,29 @@
   if (tx){ if(tx[0])$('t').textContent=tx[0]; if(tx[1])$('s').textContent=tx[1]; if(tx[2])$('abrir').textContent=tx[2]; if(tx[3])$('n').textContent=tx[3]; if(tx[4])$('baixar').textContent=tx[4]; }
   if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) $('baixar').href = 'https://apps.apple.com/app/mapew/id6788177544';
   if (!valido){ $('s').textContent = (tx && tx[5]) || 'Este link não é válido. Volte ao seu assistente e tente de novo.'; $('abrir').style.display='none'; return; }
-  var url = 'mapew://conectar?authorization_id=' + encodeURIComponent(id);
+  // Computador não tem o app: não mostra botão que não funciona (o que parece botão tem que funcionar).
+  if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
+    $('t').textContent = {en:'Open this on your phone',es:'Ábrelo en el celular'}[L] || 'Abra no celular';
+    $('s').textContent = {en:'Mapew is a phone app. Do this step in your assistant on the phone where Mapew is installed.',es:'Mapew es una app de celular. Haz este paso en tu asistente, en el celular donde está Mapew.'}[L] || 'O Mapew é um app de celular. Faça este passo no seu assistente, no celular onde o Mapew está instalado.';
+    $('abrir').style.display = 'none';
+    return;
+  }
+  var q = 'conectar?authorization_id=' + encodeURIComponent(id);
+  // Android: formato "intent" abre o app mesmo em navegadores que bloqueiam mapew:// (ex.: Chrome, abas do WhatsApp).
+  var url = /Android/i.test(navigator.userAgent)
+    ? 'intent://' + q + '#Intent;scheme=mapew;package=app.mape.mobile;end'
+    : 'mapew://' + q;
   $('abrir').href = url;
   setTimeout(function(){ location.href = url; }, 300);
+  // Navegador embutido de alguns apps (WhatsApp, Instagram) pode bloquear: depois de 2,5 s, mostra como sair dele.
+  setTimeout(function(){
+    if (document.hidden) return;
+    var d = {pt:'Não abriu? Toque nos três pontinhos (⋮) lá em cima e escolha "Abrir no navegador". Depois toque em Abrir o Mapew.',
+             en:'Didn’t open? Tap the three dots (⋮) at the top and choose "Open in browser". Then tap Open Mapew.',
+             es:'¿No se abrió? Toca los tres puntos (⋮) arriba y elige "Abrir en el navegador". Luego toca Abrir Mapew.'}[L] || '';
+    if (!d) d = 'Não abriu? Toque nos três pontinhos (⋮) lá em cima e escolha "Abrir no navegador". Depois toque em Abrir o Mapew.';
+    $('s').textContent = d;
+  }, 2500);
 })();
 </script>
 </body>
