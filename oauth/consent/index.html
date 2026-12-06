@@ -16,6 +16,9 @@
   p{margin:0;font-size:15px;line-height:1.5;color:var(--fg2)}
   .btn{margin-top:8px;height:52px;padding:0 28px;border-radius:14px;background:var(--ac);color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;text-decoration:none}
   .sm{font-size:13px}
+  .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ac);animation:g .8s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
   a{color:var(--ac)}
 </style>
 </head>
@@ -23,6 +26,7 @@
 <main>
   <div class="logo"><img src="/oauth/consent/mapew-icon.png" width="96" height="96" alt="Mapew"></div>
   <h1 id="t">Abrindo o Mapew…</h1>
+  <div class="spin" id="spin" role="status" aria-label="Carregando"></div>
   <p id="s">A conexão é confirmada dentro do app.</p>
   <a class="btn" id="abrir" href="mapew://">Abrir o Mapew</a>
   <p class="sm"><span id="n">Não tem o app?</span> <a id="baixar" href="https://play.google.com/store/apps/details?id=app.mape.mobile">Baixar o Mapew</a></p>
@@ -41,12 +45,12 @@
   var $ = function(i){return document.getElementById(i)};
   if (tx){ if(tx[0])$('t').textContent=tx[0]; if(tx[1])$('s').textContent=tx[1]; if(tx[2])$('abrir').textContent=tx[2]; if(tx[3])$('n').textContent=tx[3]; if(tx[4])$('baixar').textContent=tx[4]; }
   if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) $('baixar').href = 'https://apps.apple.com/app/mapew/id6788177544';
-  if (!valido){ $('s').textContent = (tx && tx[5]) || 'Este link não é válido. Volte ao seu assistente e tente de novo.'; $('abrir').style.display='none'; return; }
+  if (!valido){ $('s').textContent = (tx && tx[5]) || 'Este link não é válido. Volte ao seu assistente e tente de novo.'; $('abrir').style.display='none'; $('spin').style.display='none'; return; }
   // Computador não tem o app: não mostra botão que não funciona (o que parece botão tem que funcionar).
   if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
     $('t').textContent = {en:'Open this on your phone',es:'Ábrelo en el celular'}[L] || 'Abra no celular';
     $('s').textContent = {en:'Mapew is a phone app. Do this step in your assistant on the phone where Mapew is installed.',es:'Mapew es una app de celular. Haz este paso en tu asistente, en el celular donde está Mapew.'}[L] || 'O Mapew é um app de celular. Faça este passo no seu assistente, no celular onde o Mapew está instalado.';
-    $('abrir').style.display = 'none';
+    $('abrir').style.display = 'none'; $('spin').style.display = 'none';
     return;
   }
   var q = 'conectar?authorization_id=' + encodeURIComponent(id);
@@ -63,7 +67,9 @@
              en:'Didn’t open? Tap the three dots (⋮) at the top and choose "Open in browser". Then tap Open Mapew.',
              es:'¿No se abrió? Toca los tres puntos (⋮) arriba y elige "Abrir en el navegador". Luego toca Abrir Mapew.'}[L] || '';
     if (!d) d = 'Não abriu? Toque nos três pontinhos (⋮) lá em cima e escolha "Abrir no navegador". Depois toque em Abrir o Mapew.';
-    $('s').textContent = d;
+    $('spin').style.display = 'none';
+    $('t').textContent = {en:'Mapew didn’t open',es:'Mapew no se abrió'}[L] || 'O Mapew não abriu';
+    $('s').textContent = d.replace(/^(Não abriu\? |Didn’t open\? |¿No se abrió\? )/, '');
   }, 2500);
 })();
 </script>
