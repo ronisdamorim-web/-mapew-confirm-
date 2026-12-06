@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Abrindo o Mapew</title>
+<style>
+  :root{--bg:#FAF9F5;--fg:#0C1512;--fg2:#57534E;--ac:#0B6B4B;--line:rgba(6,64,43,.09);--card:#fff}
+  @media (prefers-color-scheme:dark){:root{--bg:#0E1311;--fg:#F2F1EC;--fg2:#B5B0A8;--ac:#1FA37A;--line:rgba(255,255,255,.1);--card:#1A201D}}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px 16px;text-align:center}
+  main{display:flex;flex-direction:column;align-items:center;gap:18px;max-width:340px}
+  .logo{width:96px;height:96px;border-radius:26px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+  h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em}
+  p{margin:0;font-size:15px;line-height:1.5;color:var(--fg2)}
+  .btn{margin-top:8px;height:52px;padding:0 28px;border-radius:14px;background:var(--ac);color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;text-decoration:none}
+  .sm{font-size:13px}
+  a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo"><svg width="70" height="70" viewBox="0 0 200 200" fill="none" role="img" aria-label="Mapew"><path d="M28 50 L52 50 L60 70 L172 70 L160 124 L72 124 L60 70" stroke="#3B82F6" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="84" cy="150" r="12" fill="#3B82F6"/><circle cx="134" cy="150" r="12" fill="#3B82F6"/><path d="M66 172 Q109 200 152 172" stroke="#A8A8A8" stroke-width="9" stroke-linecap="round" fill="none"/></svg></div>
+  <h1 id="t">Abrindo o Mapew…</h1>
+  <p id="s">A conexão é confirmada dentro do app.</p>
+  <a class="btn" id="abrir" href="mapew://">Abrir o Mapew</a>
+  <p class="sm"><span id="n">Não tem o app?</span> <a id="baixar" href="https://play.google.com/store/apps/details?id=app.mape.mobile">Baixar o Mapew</a></p>
+</main>
+<script>
+(function(){
+  // Esta página não pede login nem senha: só repassa o pedido de conexão para o app.
+  var id = new URLSearchParams(location.search).get('authorization_id') || '';
+  var valido = /^[A-Za-z0-9_-]{8,200}$/.test(id);
+  var L = (navigator.language || 'pt').slice(0,2);
+  var tx = {
+    en:['Opening Mapew…','You confirm the connection inside the app.','Open Mapew','Don’t have the app?','Download Mapew','This link is invalid. Go back to your assistant and try again.'],
+    es:['Abriendo Mapew…','La conexión se confirma dentro de la app.','Abrir Mapew','¿No tienes la app?','Descargar Mapew','Este enlace no es válido. Vuelve a tu asistente e inténtalo de nuevo.'],
+    pt:[null,null,null,null,null,'Este link não é válido. Volte ao seu assistente e tente de novo.']
+  }[L] || null;
+  var $ = function(i){return document.getElementById(i)};
+  if (tx){ if(tx[0])$('t').textContent=tx[0]; if(tx[1])$('s').textContent=tx[1]; if(tx[2])$('abrir').textContent=tx[2]; if(tx[3])$('n').textContent=tx[3]; if(tx[4])$('baixar').textContent=tx[4]; }
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) $('baixar').href = 'https://apps.apple.com/app/mapew/id6788177544';
+  if (!valido){ $('s').textContent = (tx && tx[5]) || 'Este link não é válido. Volte ao seu assistente e tente de novo.'; $('abrir').style.display='none'; return; }
+  var url = 'mapew://conectar?authorization_id=' + encodeURIComponent(id);
+  $('abrir').href = url;
+  setTimeout(function(){ location.href = url; }, 300);
+})();
+</script>
+</body>
+</html>
