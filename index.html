@@ -89,10 +89,38 @@
     }
 
     .extra.visible { opacity: 1; }
+
+    /* Troca de senha (link "Redefinir senha" do e-mail) */
+    #reset { display: none; text-align: left; }
+    #reset h1 { text-align: center; }
+    #reset .subtitle { text-align: center; margin-bottom: 20px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin: 14px 0 6px; }
+    input { width: 100%; height: 48px; border: 1px solid #D1D5DB; border-radius: 12px; padding: 0 14px; font-size: 16px; color: #111827; }
+    input:focus { outline: 2px solid #0066FF; border-color: transparent; }
+    .btn { width: 100%; height: 50px; margin-top: 20px; border: 0; border-radius: 12px; background: #0066FF; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .msg { font-size: 13px; line-height: 1.5; margin-top: 12px; min-height: 18px; }
+    .msg.err { color: #DC2626; }
+    .warn-circle { background: #FEF3C7 !important; }
   </style>
+  <meta name="robots" content="noindex" />
 </head>
 <body>
-  <div class="card">
+  <div class="card" id="reset">
+    <div class="logo" style="text-align:center">mapew</div>
+    <h1 id="rt">Criar nova senha</h1>
+    <p class="subtitle" id="rs">Digite a nova senha da sua conta do Mapew.</p>
+    <form id="rf" autocomplete="on">
+      <label for="p1">Nova senha</label>
+      <input id="p1" type="password" autocomplete="new-password" minlength="6" required />
+      <label for="p2">Repita a nova senha</label>
+      <input id="p2" type="password" autocomplete="new-password" minlength="6" required />
+      <p class="msg err" id="rm" role="alert"></p>
+      <button class="btn" id="rb" type="submit">Salvar nova senha</button>
+    </form>
+  </div>
+
+  <div class="card" id="ok">
     <div class="logo">mapew</div>
 
     <div class="check-circle">
@@ -101,9 +129,9 @@
       </svg>
     </div>
 
-    <h1>Conta confirmada com sucesso!</h1>
+    <h1 id="ot">Conta confirmada com sucesso!</h1>
 
-    <p class="subtitle">
+    <p class="subtitle" id="os">
       Seu e-mail foi verificado.<br />
       Você pode fechar esta página e<br />
       voltar ao app para fazer login.
@@ -118,6 +146,69 @@
     setTimeout(function () {
       document.getElementById('extra').classList.add('visible');
     }, 3000);
+
+    // TROCA DE SENHA (06/dez/2026): o link "Redefinir senha" do e-mail cai aqui com o código de acesso no "#" do endereço
+    // (#access_token=...&type=recovery). Antes esta página ignorava e dizia "Conta confirmada" — ninguém conseguia trocar
+    // a senha. Agora mostra o formulário e salva direto no login do Mapew. O código fica só nesta aba (nunca vai pra outro site).
+    (function () {
+      var SB = 'https://hfkmuunnszclcipmciid.supabase.co';
+      var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhma211dW5uc3pjbGNpcG1jaWlkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM5MzQ4MTUsImV4cCI6MjA3OTUxMDgxNX0.wQA8M0kXc5K91QMhcA-1Qm8Clw2qSCP-2E4XxDBD6_8';   // chave PÚBLICA (a mesma que vai dentro do app)
+      var h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+      var q = new URLSearchParams(location.search || '');
+      var $ = function (i) { return document.getElementById(i); };
+      var err = h.get('error_description') || q.get('error_description');
+      // Tira o código da barra de endereço (não fica no histórico nem num print).
+      if (location.hash) try { history.replaceState(null, '', location.pathname); } catch (_) {}
+
+      function aviso(titulo, texto) {
+        $('ot').textContent = titulo; $('os').textContent = texto;
+        $('extra').style.display = 'none';
+        var c = document.querySelector('#ok .check-circle'); c.classList.add('warn-circle');
+        c.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>';
+      }
+
+      if (err) {   // link vencido ou já usado
+        aviso('Este link não vale mais', 'O link venceu ou já foi usado. No app, toque em "Esqueci a senha" de novo e abra o e-mail mais recente.');
+        return;
+      }
+      var token = h.get('access_token');
+      if (h.get('type') !== 'recovery' || !token) return;   // confirmação de conta: segue como sempre
+
+      $('ok').style.display = 'none'; $('reset').style.display = 'block';
+      $('rf').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var a = $('p1').value, b = $('p2').value;
+        $('rm').textContent = '';
+        if (a.length < 6) { $('rm').textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+        if (a !== b) { $('rm').textContent = 'As duas senhas estão diferentes. Digite igual nos dois campos.'; return; }
+        $('rb').disabled = true; $('rb').textContent = 'Salvando…';
+        fetch(SB + '/auth/v1/user', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ password: a })
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; });
+        }).then(function (x) {
+          if (x.ok) {
+            token = null; $('p1').value = ''; $('p2').value = '';
+            $('reset').style.display = 'none'; $('ok').style.display = 'block';
+            $('ot').textContent = 'Senha alterada!';
+            $('os').textContent = 'Volte ao app Mapew e entre com seu e-mail e a nova senha.';
+            $('extra').style.display = 'none';
+            return;
+          }
+          var m = String((x.j && (x.j.msg || x.j.message || x.j.error_description)) || '');
+          var txt = /weak|short|least/i.test(m) ? 'Senha fraca. Use pelo menos 6 caracteres, misturando letras e números.'
+            : /same|different from the old/i.test(m) ? 'Essa já é a sua senha atual. Escolha outra.'
+            : /expired|invalid|jwt|token/i.test(m) ? 'O link venceu. No app, toque em "Esqueci a senha" de novo.'
+            : 'Não deu para salvar agora. Tente de novo em instantes.';
+          $('rm').textContent = txt; $('rb').disabled = false; $('rb').textContent = 'Salvar nova senha';
+        }).catch(function () {
+          $('rm').textContent = 'Sem conexão. Confira a internet e tente de novo.';
+          $('rb').disabled = false; $('rb').textContent = 'Salvar nova senha';
+        });
+      });
+    })();
   </script>
 </body>
 </html>
